@@ -80,12 +80,25 @@ The optional kernel driver (`DualPackProtector.sys`) builds automatically as an 
 - [docs/TESTING.md](docs/TESTING.md) — test strategy and coverage.
 - [docs/LIMITATIONS.md](docs/LIMITATIONS.md) — known limitations, stated plainly.
 
+## Security — honest disclaimer
+
+DualPack is a **basic-level packaging tool**, not a professional software protection system. Users should understand the following before relying on it:
+
+- **Payloads are written to disk at runtime.** When the bundled EXE runs, the encrypted payloads are decrypted and extracted to a temporary directory on disk before they are launched. While DualPack attempts to clean up these files after the child processes exit, the decrypted payloads exist as ordinary files on the filesystem for the entire duration of execution. Any process or user with access to that temp directory can read, copy, or analyze them.
+- **The `StandardEnvelope` key model is not secure against reverse engineering.** In zero-configuration mode (the default), all material needed to decrypt the payloads is embedded inside the EXE itself. This prevents casual hex-editor inspection of the payload bytes, but a determined reverse engineer can extract the key material and decrypt the payloads statically. For meaningful key secrecy, use `Passphrase` or `DPAPI` key modes — but even then, the payloads must be decrypted to disk before execution.
+- **Protection checks are user-mode only and trivially bypassable.** Anti-debug, anti-sandbox, integrity, and blacklist checks all run in user mode via standard Win32 APIs. A debugger, hook, or kernel driver can intercept or spoof every one of these calls. These checks raise the bar for casual tampering; they do not stop a skilled analyst.
+- **The optional kernel driver does not change this fundamentally.** `DualPackProtector.sys` strips unauthorized process handles, which makes live debugging harder, but the payloads are still decrypted files on disk that can be copied before they are launched.
+- **Encryption ≠ code virtualization.** AES-256-GCM protects payload confidentiality at rest (inside the bundle). Once decrypted and written to disk, the payload is a normal, unprotected executable.
+- **This is not a substitute for commercial software protection** (VMProtect, Themida, etc.) and is not advertised as one.
+
+For more detail, see [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
 ## Design principles
 
-- No protection mechanism is presented as an absolute security guarantee. A decrypted program is always inspectable in memory; encryption is not confused with code virtualization; a packer alone does not provide security.
+- No protection mechanism is presented as an absolute security guarantee. A decrypted program is always inspectable in memory and on disk; encryption is not confused with code virtualization; a packer alone does not provide security.
 - No aggressive anti-debug/anti-sandbox technique interferes with legitimate debuggers, security software, or Windows Defender. `PlatformSecurity` checks are strictly read-only.
 - Every feature in the UI is backed by a real C++ implementation — there are no placeholder toggles or fabricated results. Untested or unimplemented features are not reported as working.
 
 ## License
 
-No license has been chosen yet for this project. All rights reserved by the author until one is added.
+This project is licensed under the [MIT License](LICENSE).
