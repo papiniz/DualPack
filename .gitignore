@@ -1,0 +1,35 @@
+# Build output
+/build/
+/out/
+/x64/
+/x86/
+/Debug/
+/Release/
+*.obj
+*.ilk
+*.pdb
+*.exp
+*.lib
+*.exe
+*.sys
+*.dll
+!resources/*.dll
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+
+# Editor / IDE
+.vs/
+.vscode/
+*.user
+
+# Logs & local artifacts
+*.log
+*.tlog
