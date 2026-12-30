@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DualPack</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <rect x="2" y="3" width="7" height="14" rx="1.5" fill="#4f8ff7"/>
+            <rect x="11" y="3" width="7" height="14" rx="1.5" fill="#ededed"/>
+          </svg>
+        </div>
+        <span class="brand-name">DualPack</span>
+        <span class="brand-ver">v1.0</span>
+      </div>
+
+      <nav class="nav-groups" aria-label="Primary navigation">
+        <div class="nav-group">
+          <div class="nav-group-label">Packaging</div>
+          <button class="nav-item active" data-view="dashboard"><span class="nav-icon" data-icon="layout-dashboard"></span><span>Dashboard</span></button>
+          <button class="nav-item" data-view="bundler"><span class="nav-icon" data-icon="package"></span><span>Bundler</span></button>
+          <button class="nav-item" data-view="payloads"><span class="nav-icon" data-icon="layers"></span><span>Payloads</span></button>
+          <button class="nav-item" data-view="packer"><span class="nav-icon" data-icon="archive"></span><span>Packer</span></button>
+          <button class="nav-item" data-view="metadata"><span class="nav-icon" data-icon="file-badge"></span><span>Metadata</span></button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Protection &amp; analysis</div>
+          <button class="nav-item" data-view="protection"><span class="nav-icon" data-icon="shield-check"></span><span>Protection</span></button>
+          <button class="nav-item" data-view="kernel"><span class="nav-icon" data-icon="layers"></span><span>Kernel Protection</span></button>
+          <button class="nav-item" data-view="analysis"><span class="nav-icon" data-icon="binary"></span><span>Binary Analysis</span></button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Build &amp; system</div>
+          <button class="nav-item" data-view="build"><span class="nav-icon" data-icon="hammer"></span><span>Build Settings</span></button>
+          <button class="nav-item" data-view="history"><span class="nav-icon" data-icon="history"></span><span>Build History</span></button>
+          <button class="nav-item" data-view="logs"><span class="nav-icon" data-icon="terminal"></span><span>Logs</span></button>
+          <button class="nav-item" data-view="settings"><span class="nav-icon" data-icon="settings"></span><span>Settings</span></button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-strip">
+          <span class="status-dot" id="sidebarEngineDot"></span>
+          <span class="status-text" id="sidebarEngineText">Checking engine</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="pageTitle">Dashboard</h1>
+          <span class="page-subtitle" id="pageSubtitle">Container overview and recent bundle verification</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="hash-pill mono" id="topbarBuildStatus">Ready</span>
+          <button class="btn btn-secondary" id="btnLoadProject">Load project</button>
+          <button class="btn btn-secondary" id="btnSaveProject">Save project</button>
+          <button class="btn btn-secondary" id="btnCancelBuild" style="display:none;">Cancel build</button>
+          <button class="btn btn-primary" id="btnQuickBuild">Build bundle</button>
+        </div>
+      </header>
+
+      <main class="content-scroll">
+        <!-- DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total bundles built</div>
+              <div class="stat-value mono" id="statTotalBuilds">0</div>
+              <div class="stat-meta" id="statVerifiedCount">0 verified builds</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Last output executable</div>
+              <div class="stat-value stat-value-sm truncate" id="statLastExe">None yet</div>
+              <div class="stat-meta mono" id="statLastSize">0 B</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Last build duration</div>
+              <div class="stat-value mono" id="statLastDuration">0 ms</div>
+              <div class="stat-meta" id="statLastProfile">Balanced profile</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Packaging engine</div>
+              <div class="stat-value stat-value-sm" id="statEngineState">Initializing</div>
+              <div class="stat-meta" id="statCryptoState">CNG AES-256-GCM</div>
+            </div>
+          </div>
+
+          <div class="split-dashboard">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent bundle footprints</h2>
+                  <p class="card-desc">Source payload total versus final standalone executable bytes</p>
+                </div>
+                <span class="mono muted-text">Bytes</span>
+              </div>
+              <div class="chart-area" id="dashboardChart">
+                <div class="empty-state">Build a bundle to view size comparison metrics</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Recent operations</h2>
+                <button class="btn btn-ghost btn-sm" data-goto="history">View all</button>
+              </div>
+              <div class="list-rows" id="dashboardRecentList">
+                <div class="empty-state">No builds recorded yet</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BUNDLER -->
+        <section class="view" id="view-bundler">
+          <div class="drop-grid">
+            <div class="drop-slot card" id="dropSlot0" data-slot="0">
+              <div class="drop-slot-head">
+                <span class="slot-badge">Payload A</span>
+                <div class="slot-actions">
+                  <button class="btn btn-secondary btn-sm" id="btnPickPayload0">Browse file</button>
+                  <button class="btn btn-ghost btn-sm" id="btnClearPayload0">Clear</button>
+                </div>
+              </div>
+              <div class="drop-zone" id="dropZone0">
+                <span class="drop-icon" data-icon="upload"></span>
+                <div class="drop-title" id="p0Title">Drop primary executable, library, script, or driver</div>
+                <div class="drop-hint">EXE, DLL, BAT, CMD, PS1, VBS, SYS, or custom types</div>
+              </div>
+              <div class="prop-grid" id="p0Props">
+                <div class="prop-row"><span class="prop-k">File name</span><span class="prop-v mono" id="p0Name">—</span></div>
+                <div class="prop-row"><span class="prop-k">Size</span><span class="prop-v mono" id="p0Size">—</span></div>
+                <div class="prop-row"><span class="prop-k">Type / Arch</span><span class="prop-v mono" id="p0Type">—</span></div>
+                <div class="prop-row"><span class="prop-k">SHA-256</span><span class="prop-v mono truncate" id="p0Hash">—</span></div>
+                <div class="prop-row"><span class="prop-k">File version</span><span class="prop-v mono" id="p0Ver">—</span></div>
+                <div class="prop-row"><span class="prop-k">Description</span><span class="prop-v truncate" id="p0Desc">—</span></div>
+                <div class="prop-row"><span class="prop-k">Original path</span><span class="prop-v mono truncate" id="p0Path">—</span></div>
+              </div>
+              <div class="compat-banner" id="p0Compat" style="display:none;"></div>
+            </div>
+
+            <div class="drop-slot card" id="dropSlot1" data-slot="1">
+              <div class="drop-slot-head">
+                <span class="slot-badge">Payload B</span>
+                <div class="slot-actions">
+                  <button class="btn btn-secondary btn-sm" id="btnPickPayload1">Browse file</button>
+                  <button class="btn btn-ghost btn-sm" id="btnClearPayload1">Clear</button>
+                </div>
+              </div>
+              <div class="drop-zone" id="dropZone1">
+                <span class="drop-icon" data-icon="upload"></span>
+                <div class="drop-title" id="p1Title">Drop secondary executable, library, script, or driver</div>
+                <div class="drop-hint">Packaged inside the same .dpvm container</div>
+              </div>
+              <div class="prop-grid" id="p1Props">
+                <div class="prop-row"><span class="prop-k">File name</span><span class="prop-v mono" id="p1Name">—</span></div>
+                <div class="prop-row"><span class="prop-k">Size</span><span class="prop-v mono" id="p1Size">—</span></div>
+                <div class="prop-row"><span class="prop-k">Type / Arch</span><span class="prop-v mono" id="p1Type">—</span></div>
+                <div class="prop-row"><span class="prop-k">SHA-256</span><span class="prop-v mono truncate" id="p1Hash">—</span></div>
+                <div class="prop-row"><span class="prop-k">File version</span><span class="prop-v mono" id="p1Ver">—</span></div>
+                <div class="prop-row"><span class="prop-k">Description</span><span class="prop-v truncate" id="p1Desc">—</span></div>
+                <div class="prop-row"><span class="prop-k">Original path</span><span class="prop-v mono truncate" id="p1Path">—</span></div>
+              </div>
+              <div class="compat-banner" id="p1Compat" style="display:none;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Execution sequence &amp; package configuration</h2>
+                <p class="card-desc">Controls how DualPackRuntime launches both authenticated payloads</p>
+              </div>
+            </div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="launchModeSelect">Launch mode</label>
+                <select id="launchModeSelect">
+                  <option value="2" selected>Simultaneous (A + B concurrently)</option>
+                  <option value="0">Sequential (Payload A then Payload B)</option>
+                  <option value="1">Sequential (Payload B then Payload A)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="packageVersionInput">Package version</label>
+                <input type="number" id="packageVersionInput" value="1" min="1" max="65535" />
+              </div>
+              <div class="field">
+                <label for="bundlerOutputPath">Output executable path</label>
+                <div class="input-with-btn">
+                  <input type="text" id="bundlerOutputPath" placeholder="Select output .exe path" />
+                  <button class="btn btn-secondary" id="btnPickOutputExe">Browse</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-grid-3" style="margin-top:12px;">
+              <div class="field">
+                <label for="workingDirSelect">Runtime working directory</label>
+                <select id="workingDirSelect">
+                  <option value="0" selected>Isolated Temp Workspace</option>
+                  <option value="1">Bundle EXE Directory</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mutexNameInput">Single-instance mutex name (optional)</label>
+                <input type="text" id="mutexNameInput" placeholder="Auto-generated when enabled" />
+              </div>
+              <div class="field">
+                <label class="checkbox-row" style="margin-top:24px;">
+                  <input type="checkbox" id="chkSingleInstance" />
+                  <span>Enforce single running instance</span>
+                </label>
+                <label class="checkbox-row" style="margin-top:8px;">
+                  <input type="checkbox" id="chkRandomizeStaging" checked />
+                  <span>Randomize UUID staging folder &amp; hidden payload filenames per run</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Companion assets (extract alongside payloads)</h2>
+                <p class="card-desc">Optional configuration, data, or helper files extracted into the active working directory before launch</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnAddCompanion">Add file</button>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>File name</th><th>Size</th><th>SHA-256</th><th>Action</th></tr></thead>
+              <tbody id="companionListBody">
+                <tr><td colspan="4" class="empty-cell">No companion assets attached</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PAYLOADS -->
+        <section class="view" id="view-payloads">
+          <div class="two-col" id="payloadDetailsGrid">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Payload A configuration</h2>
+                <span class="mono muted-text" id="pd0Type">Unassigned</span>
+              </div>
+              <div class="form-stack">
+                <div class="field"><label for="pd0VirtualName">Virtual container filename</label><input type="text" id="pd0VirtualName" placeholder="Auto-resolved" /></div>
+                <div class="field"><label for="pd0Args">Command-line arguments</label><input type="text" id="pd0Args" placeholder="Optional arguments passed at launch" /></div>
+                <div class="field"><label for="pd0DllEntry">DLL plugin entrypoint (for .dll)</label><input type="text" id="pd0DllEntry" value="DualPackPluginMain" /></div>
+                <label class="checkbox-row"><input type="checkbox" id="pd0Wait" checked /><span>Wait for exit / completion before cleanup</span></label>
+                <div class="field"><label>Detected dependencies &amp; VM note</label><div class="info-box mono" id="pd0Deps">No payload selected</div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">Payload B configuration</h2>
+                <span class="mono muted-text" id="pd1Type">Unassigned</span>
+              </div>
+              <div class="form-stack">
+                <div class="field"><label for="pd1VirtualName">Virtual container filename</label><input type="text" id="pd1VirtualName" placeholder="Auto-resolved" /></div>
+                <div class="field"><label for="pd1Args">Command-line arguments</label><input type="text" id="pd1Args" placeholder="Optional arguments passed at launch" /></div>
+                <div class="field"><label for="pd1DllEntry">DLL plugin entrypoint (for .dll)</label><input type="text" id="pd1DllEntry" value="DualPackPluginMain" /></div>
+                <label class="checkbox-row"><input type="checkbox" id="pd1Wait" checked /><span>Wait for exit / completion before cleanup</span></label>
+                <div class="field"><label>Detected dependencies &amp; VM note</label><div class="info-box mono" id="pd1Deps">No payload selected</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Runtime environment variables</h2>
+                <p class="card-desc">DUALPACK_EXE_PATH, DUALPACK_EXE_DIR, and DUALPACK_TEMP_DIR are always provided automatically; add extra KEY=VALUE lines below</p>
+              </div>
+            </div>
+            <div class="field">
+              <textarea id="customEnvTextarea" rows="4" placeholder="APP_MODE=production&#10;CONFIG_NAME=default.json"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- PACKER -->
+        <section class="view" id="view-packer">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Compression &amp; container metrics</h2>
+                <p class="card-desc">Legitimate Windows Compression API packaging and cryptographic integrity checks</p>
+              </div>
+              <span class="mono muted-text">Format DPKG v2 (.dpvm)</span>
+            </div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="compressionSelect">Compression algorithm</label>
+                <select id="compressionSelect">
+                  <option value="none">None (store uncompressed)</option>
+                  <option value="xpress_huff">Fast (XPRESS_HUFF)</option>
+                  <option value="mszip" selected>Balanced (MSZIP)</option>
+                  <option value="lzms">Maximum (LZMS)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Container format</label>
+                <input type="text" value="DPKG v2 inside PE .dpvm section" readonly />
+              </div>
+              <div class="field">
+                <label>Integrity &amp; signature status</label>
+                <input type="text" id="packerIntegrityVal" value="Awaiting build" readonly />
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-label">Source payload size</div><div class="stat-value mono" id="pkSourceSize">0 B</div><div class="stat-meta">Combined input bytes</div></div>
+            <div class="stat-card"><div class="stat-label">Compressed payload size</div><div class="stat-value mono" id="pkCompSize">0 B</div><div class="stat-meta">Before AES-GCM framing</div></div>
+            <div class="stat-card"><div class="stat-label">Final EXE size</div><div class="stat-value mono" id="pkFinalSize">0 B</div><div class="stat-meta">Includes runtime stub &amp; metadata</div></div>
+            <div class="stat-card"><div class="stat-label">Size ratio</div><div class="stat-value mono" id="pkRatio">—</div><div class="stat-meta" id="pkSigStatus">Authenticode: unchecked</div></div>
+          </div>
+        </section>
+
+        <!-- METADATA -->
+        <section class="view" id="view-metadata">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Version resource editor (RT_VERSION)</h2>
+                  <p class="card-desc">Written directly into StringFileInfo and VarFileInfo for Windows Explorer</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btnImportMetaFromExe">Import from EXE</button>
+              </div>
+              <div class="form-grid-2">
+                <div class="field"><label for="metaProductName">Product name</label><input type="text" id="metaProductName" value="DualPack Bundle" /></div>
+                <div class="field"><label for="metaFileDesc">File description</label><input type="text" id="metaFileDesc" value="DualPack Self-Contained Executable" /></div>
+                <div class="field"><label for="metaCompany">Company name</label><input type="text" id="metaCompany" value="DualPack" /></div>
+                <div class="field"><label for="metaInternal">Internal name</label><input type="text" id="metaInternal" value="DualPackRuntime" /></div>
+                <div class="field"><label for="metaOrigFile">Original filename</label><input type="text" id="metaOrigFile" value="DualPackBundle.exe" /></div>
+                <div class="field"><label for="metaProductVer">Product version</label><input type="text" id="metaProductVer" value="1.0.0.0" /></div>
+                <div class="field"><label for="metaFileVer">File version</label><input type="text" id="metaFileVer" value="1.0.0.0" /></div>
+                <div class="field"><label for="metaLanguage">Language (Translation)</label>
+                  <select id="metaLanguage">
+                    <option value="1033" selected>English (United States) — 0x0409</option>
+                    <option value="1055">Turkish — 0x041F</option>
+                    <option value="1031">German — 0x0407</option>
+                    <option value="1036">French — 0x040C</option>
+                    <option value="0">Language Neutral — 0x0000</option>
+                  </select>
+                </div>
+                <div class="field"><label for="metaCopyright">Legal copyright</label><input type="text" id="metaCopyright" value="Copyright (c) 2026" /></div>
+                <div class="field"><label for="metaTrademarks">Legal trademarks</label><input type="text" id="metaTrademarks" placeholder="Optional" /></div>
+              </div>
+              <div class="field" style="margin-top:12px;">
+                <label for="metaComments">Comments</label>
+                <input type="text" id="metaComments" placeholder="Optional comments" />
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Icon editor (RT_GROUP_ICON)</h2>
+                  <p class="card-desc">Multi-resolution ICO embedding and executable icon extraction</p>
+                </div>
+              </div>
+              <div class="icon-preview-box">
+                <div class="icon-frame"><img id="iconPreviewImg" alt="Executable icon preview" /></div>
+                <div class="icon-meta">
+                  <div class="prop-v" id="iconSourceLabel">Default DualPack icon</div>
+                  <div class="muted-text mono" id="iconResList">16x16, 32x32, 48x48 (32-bit)</div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin-top:16px;">
+                <button class="btn btn-secondary" id="btnPickIconFile">Select .ico file</button>
+                <button class="btn btn-secondary" id="btnExtractIconExe">Extract from EXE</button>
+                <button class="btn btn-ghost" id="btnRestoreDefaultIcon">Restore default</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROTECTION -->
+        <section class="view" id="view-protection">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Protection profiles &amp; key management</h2>
+                <p class="card-desc">Every toggle corresponds to a verified C++ backend module; native PE executables are not decompiled into VM bytecode</p>
+              </div>
+              <div class="segmented" id="profileTabs">
+                <button class="seg-btn" data-profile="Basic">Basic</button>
+                <button class="seg-btn active" data-profile="Balanced">Balanced</button>
+                <button class="seg-btn" data-profile="Advanced">Advanced</button>
+                <button class="seg-btn" data-profile="Custom">Custom</button>
+              </div>
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom:16px;">
+              <div class="field">
+                <label for="keyModeSelect">Key protection model</label>
+                <select id="keyModeSelect">
+                  <option value="1" selected>Standard Zero-Config Envelope (split per-build secret + PBKDF2)</option>
+                  <option value="2">Windows DPAPI (bound to current Windows user)</option>
+                  <option value="3">Windows DPAPI (bound to current machine)</option>
+                  <option value="4">Explicit Passphrase (PBKDF2 150k iterations)</option>
+                </select>
+              </div>
+              <div class="field" id="passphraseField" style="display:none;">
+                <label for="passphraseInput">Bundle unlock passphrase</label>
+                <input type="password" id="passphraseInput" placeholder="Required at runtime to unwrap DEK" />
+              </div>
+            </div>
+
+            <div class="prot-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Enable</th>
+                    <th>Module</th>
+                    <th>Security purpose</th>
+                    <th>Compatibility</th>
+                    <th>Cost</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="protectionTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="card-title">Protection policy center</h2>
+                <p class="card-desc">Modular runtime hardening, optional kernel driver, Windows compatibility, instance limits, presets, and encrypted webhooks</p>
+              </div>
+            </div>
+
+            <div class="policy-tabbar" id="protSubTabs">
+              <button class="policy-tab active" data-subtab="runtime">Runtime &amp; Integrity</button>
+              <button class="policy-tab" data-subtab="osnet">Windows &amp; Platform</button>
+              <button class="policy-tab" data-subtab="instbl">Instance &amp; Blacklist</button>
+              <button class="policy-tab" data-subtab="proc">Process &amp; Child</button>
+              <button class="policy-tab" data-subtab="presets">Presets</button>
+              <button class="policy-tab" data-subtab="webhooks">Webhook Center</button>
+              <button class="policy-tab" data-subtab="diag">Diagnostics &amp; Events</button>
+            </div>
+
+            <!-- SUBTAB: RUNTIME & INTEGRITY -->
+            <div class="prot-subpanel" id="prot-sub-runtime">
+              <div class="policy-grid-2">
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">Anti-Sandbox engine</div>
+                      <div class="policy-box-sub">Multi-signal hardware &amp; environment confidence scoring</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkAntiSandbox" /><span>Enabled</span></label>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="selAntiSandboxPolicy">Action policy</label>
+                      <select id="selAntiSandboxPolicy">
+                        <option value="audit" selected>Audit only</option>
+                        <option value="warn">Warn</option>
+                        <option value="enforce">Enforce (block)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="numSandboxThreshold">Min confidence to block (1–100)</label>
+                      <input type="number" id="numSandboxThreshold" min="1" max="100" value="70" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">Anti-Debugger &amp; TitanHide</div>
+                      <div class="policy-box-sub">Process debug state, hardware breakpoints &amp; TitanHide markers</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkAntiDebugger" /><span>Enabled</span></label>
+                  </div>
+                  <div class="field">
+                    <label for="selAntiDebuggerPolicy">Action policy</label>
+                    <select id="selAntiDebuggerPolicy">
+                      <option value="audit" selected>Audit only</option>
+                      <option value="warn">Warn</option>
+                      <option value="enforce">Enforce (graceful stop)</option>
+                    </select>
+                  </div>
+                  <label class="checkbox-row"><input type="checkbox" id="chkAllowDevDbg" checked /><span>Allow dev override (DUALPACK_ALLOW_DEBUGGER=1)</span></label>
+                </div>
+
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">Memory, Integrity &amp; Anti-Dumper</div>
+                      <div class="policy-box-sub">Executable section hashing, loaded module baseline &amp; background monitor</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkAntiDumper" /><span>Enabled</span></label>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="selAntiDumperPolicy">Violation policy</label>
+                      <select id="selAntiDumperPolicy">
+                        <option value="audit" selected>Audit only</option>
+                        <option value="warn">Warn</option>
+                        <option value="enforce">Enforce (block)</option>
+                        <option value="terminate">Terminate on runtime drift</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="numVerifyInterval">Background verify interval (ms)</label>
+                      <input type="number" id="numVerifyInterval" min="1000" max="300000" value="10000" />
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <label class="checkbox-row"><input type="checkbox" id="chkIntegrityCrc" checked /><span>CRC32 + CRC64 + SHA-256</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkRuntimeMonitor" /><span>Periodic background monitor</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkSha384" /><span>Also compute SHA-384</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkSha512" /><span>Also compute SHA-512</span></label>
+                  </div>
+                </div>
+
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">VMHardenedLoader detection</div>
+                      <div class="policy-box-sub">Multi-evidence binary marker &amp; driver identity verification</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkVmHardened" /><span>Enabled</span></label>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="selVmHardenedPolicy">Action policy</label>
+                      <select id="selVmHardenedPolicy">
+                        <option value="audit" selected>Audit only</option>
+                        <option value="warn">Warn</option>
+                        <option value="enforce">Enforce (block)</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="numVmEvidence">Min independent evidence</label>
+                      <input type="number" id="numVmEvidence" min="1" max="10" value="2" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="txtSigDbPath">Custom signature DB JSON (optional)</label>
+                    <input type="text" id="txtSigDbPath" placeholder="Leave blank for built-in verified database" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBTAB: WINDOWS COMPATIBILITY, INTERNET & PLATFORM SECURITY -->
+            <div class="prot-subpanel" id="prot-sub-osnet" style="display:none;">
+              <div class="form-grid-3">
+                <div class="field">
+                  <label class="checkbox-row"><input type="checkbox" id="chkWinCompatEnabled" /><span>Require minimum Windows version</span></label>
+                  <select id="selWinMinPreset" style="margin-top:6px;">
+                    <option value="win10_1809" selected>Windows 10 1809 (Build 17763)</option>
+                    <option value="win10_1903">Windows 10 1903 (Build 18362)</option>
+                    <option value="win10_2004">Windows 10 2004 (Build 19041)</option>
+                    <option value="win10_21h2">Windows 10 21H2 (Build 19044)</option>
+                    <option value="win10_22h2">Windows 10 22H2 (Build 19045)</option>
+                    <option value="win11_21h2">Windows 11 21H2 (Build 22000)</option>
+                    <option value="win11_22h2">Windows 11 22H2 (Build 22621)</option>
+                    <option value="win11_23h2">Windows 11 23H2 (Build 22631)</option>
+                    <option value="win11_24h2">Windows 11 24H2 (Build 26100)</option>
+                    <option value="win11_25h2">Windows 11 25H2 (Build 26200)</option>
+                    <option value="custom">Custom minimum build</option>
+                  </select>
+                  <input type="number" id="numWinCustomBuild" min="10240" max="65535" value="17763" style="margin-top:6px;" placeholder="Custom build (e.g. 26100)" />
+                </div>
+                <div class="field">
+                  <label for="selWinPolicy">Unsupported OS policy &amp; arch</label>
+                  <select id="selWinPolicy">
+                    <option value="enforce" selected>Enforce (block)</option>
+                    <option value="warn">Warn</option>
+                    <option value="audit">Audit only</option>
+                  </select>
+                  <select id="selWinArch" style="margin-top:6px;">
+                    <option value="any" selected>Any 64-bit architecture</option>
+                    <option value="x64">Require x64 (AMD64)</option>
+                    <option value="arm64">Require ARM64</option>
+                  </select>
+                  <label class="checkbox-row" style="margin-top:6px;"><input type="checkbox" id="chkWinAntiSpoof" checked /><span>Detect OS version spoofing / HideYourVersion</span></label>
+                </div>
+                <div class="field">
+                  <label class="checkbox-row"><input type="checkbox" id="chkInternetRequired" /><span>Require active Internet connection (HTTPS)</span></label>
+                  <select id="selInternetPolicy" style="margin-top:6px;">
+                    <option value="enforce" selected>Enforce (block offline)</option>
+                    <option value="warn">Warn</option>
+                    <option value="audit">Audit only</option>
+                  </select>
+                  <input type="text" id="txtInternetProbeUrl" value="https://www.msftconnecttest.com/connecttest.txt" style="margin-top:6px;" placeholder="HTTPS probe URL" />
+                </div>
+              </div>
+              <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+              <div class="form-grid-3">
+                <div class="field"><label for="platHvci">HVCI</label><select id="platHvci"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platTpm20">TPM 2.0 (any)</label><select id="platTpm20"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platFtpm">fTPM (firmware TPM)</label><select id="platFtpm"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platSecureBoot">Secure Boot</label><select id="platSecureBoot"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platIommu">IOMMU (VT-d / AMD-Vi)</label><select id="platIommu"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platVbs">VBS</label><select id="platVbs"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+                <div class="field"><label for="platMemInt">Memory Integrity</label><select id="platMemInt"><option value="disabled" selected>Disabled</option><option value="optional">Optional (audit)</option><option value="required">Required (block)</option></select></div>
+              </div>
+            </div>
+
+            <!-- SUBTAB: INSTANCE CONTROL & CUSTOM BLACKLIST -->
+            <div class="prot-subpanel" id="prot-sub-instbl" style="display:none;">
+              <div class="form-grid-3">
+                <div class="field">
+                  <label for="selInstanceScope">Instance limit scope</label>
+                  <select id="selInstanceScope">
+                    <option value="unlimited" selected>Unlimited instances</option>
+                    <option value="per_user">Single instance per user</option>
+                    <option value="per_session">Single instance per Windows session</option>
+                    <option value="system_wide">Single instance system-wide</option>
+                    <option value="custom_limit">Custom instance limit</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="numInstanceLimit">Max instances (custom limit)</label>
+                  <input type="number" id="numInstanceLimit" min="1" max="64" value="1" />
+                </div>
+                <div class="field">
+                  <label for="selDuplicateAction">Duplicate instance behavior</label>
+                  <select id="selDuplicateAction">
+                    <option value="block_new" selected>Block new instance</option>
+                    <option value="notify_existing">Notify existing instance</option>
+                    <option value="activate_existing">Activate existing window</option>
+                    <option value="exit_silently">Exit silently</option>
+                    <option value="custom_message">Display custom message</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid-2" style="margin-top:8px;">
+                <div class="field"><label for="txtInstanceIdentity">Instance identity key (optional)</label><input type="text" id="txtInstanceIdentity" placeholder="Defaults to Build ID" /></div>
+                <div class="field"><label for="txtInstanceCustomMsg">Custom duplicate message</label><input type="text" id="txtInstanceCustomMsg" value="Another instance of this application is already running." /></div>
+              </div>
+              <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+              <div class="form-grid-3">
+                <div class="field"><label class="checkbox-row" style="margin-top:20px;"><input type="checkbox" id="chkBlacklistEnabled" /><span>Enable custom blacklist</span></label></div>
+                <div class="field"><label for="selBlacklistMatchMode">Rule combination mode</label><select id="selBlacklistMatchMode"><option value="any" selected>ANY rule matches (OR)</option><option value="all">ALL populated categories match (AND)</option></select></div>
+                <div class="field"><label for="selBlacklistPolicy">Action on match</label><select id="selBlacklistPolicy"><option value="enforce" selected>Enforce (block launch)</option><option value="audit">Audit only</option></select></div>
+              </div>
+              <div class="form-grid-3" style="margin-top:10px;">
+                <div class="field"><label for="blUsernames">Blocked usernames</label><textarea id="blUsernames" rows="2" placeholder="WDAGUtilityAccount"></textarea></div>
+                <div class="field"><label for="blComputers">Blocked computer names</label><textarea id="blComputers" rows="2" placeholder="ANALYSIS-PC"></textarea></div>
+                <div class="field"><label for="blFiles">Blocked file / folder paths (%ENV%)</label><textarea id="blFiles" rows="2" placeholder="%USERPROFILE%\Desktop\block.txt"></textarea></div>
+                <div class="field"><label for="blProcesses">Blocked running processes</label><textarea id="blProcesses" rows="2" placeholder="x64dbg.exe"></textarea></div>
+                <div class="field"><label for="blRegKeys">Blocked registry keys</label><textarea id="blRegKeys" rows="2" placeholder="HKLM\SOFTWARE\CustomBlock"></textarea></div>
+                <div class="field"><label for="blEnvVars">Blocked env vars (NAME or NAME=VAL)</label><textarea id="blEnvVars" rows="2" placeholder="SANDBOX_MODE=1"></textarea></div>
+              </div>
+            </div>
+
+            <!-- SUBTAB: PROCESS & CHILD PROTECTION -->
+            <div class="prot-subpanel" id="prot-sub-proc" style="display:none;">
+              <div class="policy-grid-2">
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">User-mode Process Protection</div>
+                      <div class="policy-box-sub">Identity validation, safe DACL audit, memory &amp; module baseline</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkProcProtEnabled" /><span>Enabled</span></label>
+                  </div>
+                  <div class="field">
+                    <label for="selProcProtMode">Enforcement mode</label>
+                    <select id="selProcProtMode">
+                      <option value="audit" selected>Audit only</option>
+                      <option value="warn">Warn</option>
+                      <option value="enforce">Enforce</option>
+                      <option value="disabled">Disabled</option>
+                    </select>
+                  </div>
+                  <div class="form-grid-2">
+                    <label class="checkbox-row"><input type="checkbox" id="chkProcDacl" /><span>Safe user-mode DACL hardening</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkProcIdentity" checked /><span>PID + creation-time identity</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkProcHandleAudit" checked /><span>Process DACL &amp; handle audit</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="chkProcMemMod" checked /><span>Memory, module &amp; PE integrity</span></label>
+                  </div>
+                </div>
+
+                <div class="policy-box">
+                  <div class="policy-box-head">
+                    <div>
+                      <div class="policy-box-title">Child Process Protection Engine</div>
+                      <div class="policy-box-sub">Race-free CREATE_SUSPENDED registration &amp; lifecycle tracking</div>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" id="chkChildProtEnabled" /><span>Enabled</span></label>
+                  </div>
+                  <label class="checkbox-row"><input type="checkbox" id="chkChildInherit" checked /><span>Inherit parent protection policy</span></label>
+                  <label class="checkbox-row"><input type="checkbox" id="chkChildTermDetect" checked /><span>Detect unexpected child termination</span></label>
+                  <div class="btn-row" style="margin-top:4px;">
+                    <button class="btn btn-secondary btn-sm" id="btnRefreshProcStatus">Inspect current process &amp; child records</button>
+                  </div>
+                  <div class="muted-text" id="procIdentitySummary">User-mode layer (for kernel-level handle stripping, configure Kernel Protection in the left sidebar)</div>
+                </div>
+              </div>
+
+              <table class="data-table" style="margin-top:16px;">
+                <thead><tr><th>Trustee SID</th><th>Category</th><th>Classified rights</th><th>Status</th></tr></thead>
+                <tbody id="procAclBody"><tr><td colspan="4" class="empty-cell">Click Inspect to load live process DACL &amp; handle audit</td></tr></tbody>
+              </table>
+              <table class="data-table" style="margin-top:14px;">
+                <thead><tr><th>Child Slot</th><th>PID</th><th>Identity / Path</th><th>Protection</th><th>Integrity</th><th>Runtime</th><th>Last Verified</th></tr></thead>
+                <tbody id="childProcBody"><tr><td colspan="7" class="empty-cell">No child processes recorded yet</td></tr></tbody>
+              </table>
+            </div>
+
+            <!-- SUBTAB: PRESET MANAGER -->
+            <div class="prot-subpanel" id="prot-sub-presets" style="display:none;">
+              <div class="form-grid-3">
+                <div class="field"><label for="selPresetList">Saved &amp; built-in presets</label><select id="selPresetList"></select></div>
+                <div class="field"><label for="txtPresetName">New / save preset name</label><input type="text" id="txtPresetName" placeholder="My Production Policy" /></div>
+                <div class="field"><label for="txtPresetDesc">Description</label><input type="text" id="txtPresetDesc" placeholder="Short policy summary" /></div>
+              </div>
+              <div class="btn-row" style="margin-top:10px;">
+                <button class="btn btn-primary btn-sm" id="btnApplyPreset">Apply selected</button>
+                <button class="btn btn-secondary btn-sm" id="btnSavePreset">Save current as preset</button>
+                <button class="btn btn-secondary btn-sm" id="btnDuplicatePreset">Duplicate</button>
+                <button class="btn btn-secondary btn-sm" id="btnExportPreset">Export JSON</button>
+                <button class="btn btn-secondary btn-sm" id="btnImportPreset">Import JSON</button>
+                <button class="btn btn-ghost btn-sm" id="btnDeletePreset">Delete</button>
+              </div>
+              <div class="form-grid-3" style="margin-top:14px;">
+                <div class="field"><label for="selPresetCmpA">Compare left preset</label><select id="selPresetCmpA"></select></div>
+                <div class="field"><label for="selPresetCmpB">Compare right preset</label><select id="selPresetCmpB"></select></div>
+                <div class="field"><button class="btn btn-secondary btn-sm" id="btnComparePresets" style="margin-top:22px;">Compare presets</button></div>
+              </div>
+              <table class="data-table" style="margin-top:10px;">
+                <thead><tr><th>Field path</th><th>Left value</th><th>Right value</th></tr></thead>
+                <tbody id="presetDiffBody"><tr><td colspan="3" class="empty-cell">Select two presets and click Compare</td></tr></tbody>
+              </table>
+            </div>
+
+            <!-- SUBTAB: WEBHOOK CENTER -->
+            <div class="prot-subpanel" id="prot-sub-webhooks" style="display:none;">
+              <div class="form-grid-3">
+                <div class="field"><label class="checkbox-row" style="margin-top:20px;"><input type="checkbox" id="chkWebhooksEnabled" /><span>Enable Webhook Center</span></label></div>
+                <div class="field"><label for="whDisplayName">Webhook display name</label><input type="text" id="whDisplayName" placeholder="Security Alerts" /></div>
+                <div class="field">
+                  <label for="whProvider">Provider</label>
+                  <select id="whProvider">
+                    <option value="discord" selected>Discord Webhook</option>
+                    <option value="slack">Slack Incoming Webhook</option>
+                    <option value="teams">Microsoft Teams Workflow</option>
+                    <option value="generic">Generic HTTP Webhook (JSON)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid-3" style="margin-top:10px;">
+                <div class="field"><label for="whUrlInput">Webhook HTTPS URL (encrypted via DPAPI)</label><input type="password" id="whUrlInput" placeholder="https://discord.com/api/webhooks/..." /></div>
+                <div class="field">
+                  <label for="whTemplateKind">Message template</label>
+                  <select id="whTemplateKind">
+                    <option value="startup" selected>Application Started</option>
+                    <option value="integrity_violation">Integrity Violation</option>
+                    <option value="launch_failed">Application Launch Failed</option>
+                    <option value="custom">Custom Template (42+ placeholders)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="whDeliveryMode">Delivery mode</label>
+                  <select id="whDeliveryMode">
+                    <option value="startup" selected>Startup Notification</option>
+                    <option value="failure">Failure / Policy Violation</option>
+                    <option value="every_detection">Every Detection</option>
+                    <option value="critical_only">Critical Only</option>
+                    <option value="selected_events">Selected Events</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" style="margin-top:10px;">
+                <label for="whCustomTemplate">Custom template (optional — e.g. <code>{app_name} {user} {os} {detections} {timestamp}</code>)</label>
+                <textarea id="whCustomTemplate" rows="2" placeholder="Leave blank for selected built-in template"></textarea>
+              </div>
+              <div class="btn-row" style="margin-top:10px;">
+                <button class="btn btn-primary btn-sm" id="btnAddWebhook">Encrypt &amp; add webhook</button>
+                <button class="btn btn-secondary btn-sm" id="btnPreviewWebhook">Preview payload</button>
+                <button class="btn btn-secondary btn-sm" id="btnTestWebhook">Test selected webhook</button>
+              </div>
+              <pre class="mono muted-text" id="whPreviewBox" style="margin-top:10px;display:none;white-space:pre-wrap;background:var(--bg-0);padding:10px;border-radius:6px;border:1px solid var(--border);"></pre>
+              <table class="data-table" style="margin-top:10px;">
+                <thead><tr><th>Name</th><th>Provider</th><th>Mode</th><th>Encrypted URL</th><th>Action</th></tr></thead>
+                <tbody id="webhookListBody"><tr><td colspan="5" class="empty-cell">No webhooks configured</td></tr></tbody>
+              </table>
+            </div>
+
+            <!-- SUBTAB: DIAGNOSTICS & EVENT HISTORY -->
+            <div class="prot-subpanel" id="prot-sub-diag" style="display:none;">
+              <div class="btn-row" style="margin-bottom:10px;">
+                <button class="btn btn-primary btn-sm" id="btnRunProtDiag">Run live system diagnostics</button>
+                <button class="btn btn-secondary btn-sm" id="btnRefreshEvents">Refresh event &amp; delivery history</button>
+              </div>
+              <p class="card-desc" id="protDiagSummary">Click Run live system diagnostics to inspect this host</p>
+              <table class="data-table" style="margin-top:8px;">
+                <thead><tr><th>Module</th><th>Status</th><th>Confidence</th><th>Summary</th></tr></thead>
+                <tbody id="protDiagBody"><tr><td colspan="4" class="empty-cell">No diagnostic run yet</td></tr></tbody>
+              </table>
+              <table class="data-table" style="margin-top:12px;">
+                <thead><tr><th>Time</th><th>Event</th><th>Module</th><th>Severity</th><th>Evidence</th></tr></thead>
+                <tbody id="eventHistoryBody"><tr><td colspan="5" class="empty-cell">No protection events recorded</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- KERNEL PROTECTION -->
+        <section class="view" id="view-kernel">
+          <div class="policy-grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">DualPackProtector.sys policy (Optional)</h2>
+                  <p class="card-desc">Documented WDM x64 kernel driver using ObRegisterCallbacks, ProcessNotify &amp; ImageNotify. Disabled by default.</p>
+                </div>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelEnabled" /><span>Enable driver</span></label>
+              </div>
+
+              <div class="form-grid-2" style="margin-bottom:16px;">
+                <div class="field">
+                  <label for="selKernelPolicy">Kernel protection mode</label>
+                  <select id="selKernelPolicy">
+                    <option value="audit" selected>Audit only (log handle attempts)</option>
+                    <option value="warn">Warn</option>
+                    <option value="enforce">Enforce (strip unauthorized handles)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="txtKernelDriverPath">Driver .sys path (optional)</label>
+                  <input type="text" id="txtKernelDriverPath" placeholder="Default: DualPackProtector.sys" />
+                </div>
+              </div>
+
+              <div class="policy-box">
+                <div class="policy-box-title">Kernel callback controls</div>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelStripProc" checked /><span>Strip unauthorized process handles (VM_READ, VM_WRITE, VM_OPERATION, CREATE_THREAD, TERMINATE)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelStripThread" checked /><span>Strip unauthorized thread handles (SET_CONTEXT, GET_CONTEXT, SUSPEND_RESUME, TERMINATE)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelProtectChild" checked /><span>Auto-protect child PIDs at kernel creation (PsSetCreateProcessNotifyRoutineEx)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelAuditImages" checked /><span>Audit DLL/image loads into protected processes (PsSetLoadImageNotifyRoutine)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelAllowPeers" checked /><span>Allow parent &lt;-&gt; child peer handles (preserves IPC)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelRequireActive" /><span>Block launch if driver is unavailable (otherwise graceful user-mode fallback)</span></label>
+                <label class="checkbox-row"><input type="checkbox" id="chkKernelAutoInstall" checked /><span>Embed DualPackProtector.sys inside bundle &amp; auto-load via Windows SCM (requires Admin UAC)</span></label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Host driver status &amp; service control</h2>
+                  <p class="card-desc">Requires Administrator elevation and EV/WHQL signature (or local test-signing for development)</p>
+                </div>
+                <span class="tag warn" id="kdrvConnBadge">Disconnected</span>
+              </div>
+
+              <div class="policy-box" style="margin-bottom:16px;">
+                <div class="policy-kv-grid">
+                  <div class="policy-kv"><span class="policy-kv-label">Elevation</span><span class="policy-kv-val mono" id="kdrvElevated">—</span></div>
+                  <div class="policy-kv"><span class="policy-kv-label">Test signing</span><span class="policy-kv-val mono" id="kdrvTestSign">—</span></div>
+                  <div class="policy-kv"><span class="policy-kv-label">Driver binary</span><span class="policy-kv-val mono" id="kdrvBinary">—</span></div>
+                  <div class="policy-kv"><span class="policy-kv-label">SCM service</span><span class="policy-kv-val mono" id="kdrvService">—</span></div>
+                  <div class="policy-kv"><span class="policy-kv-label">Active callbacks</span><span class="policy-kv-val mono" id="kdrvCallbacks">—</span></div>
+                  <div class="policy-kv"><span class="policy-kv-label">Protected PIDs / Blocked</span><span class="policy-kv-val mono" id="kdrvCounters">—</span></div>
+                </div>
+                <div class="muted-text mono" id="kdrvSigDetail" style="margin-top:6px;">Click Refresh status to inspect host kernel environment</div>
+              </div>
+
+              <div class="btn-row" style="flex-wrap:wrap;">
+                <button class="btn btn-secondary" id="btnRefreshKernelStatus">Refresh status</button>
+                <button class="btn btn-primary" id="btnInstallKernelDriver">Install &amp; start (Admin)</button>
+                <button class="btn btn-ghost" id="btnStopKernelDriver">Stop &amp; remove</button>
+                <button class="btn btn-secondary" id="btnPollKernelEvents">Poll kernel events</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Kernel telemetry events</h2>
+                <p class="card-desc">Live events polled from DualPackProtector.sys non-paged ring buffer (also forwarded to EventBus &amp; Webhooks)</p>
+              </div>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Kernel Event</th><th>Source PID</th><th>Target PID</th><th>Access Mask</th><th>Detail</th></tr></thead>
+              <tbody id="kernelEventsBody"><tr><td colspan="5" class="empty-cell">No kernel telemetry events polled yet</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- BINARY ANALYSIS -->
+        <section class="view" id="view-analysis">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Binary layout, entropy &amp; diagnostics</h2>
+                <p class="card-desc">Inspect PE sections (disk vs runtime virtual layout), data directories, Shannon entropy, and container authentication</p>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" id="btnPickAnalyzeExe">Inspect EXE file</button>
+              </div>
+            </div>
+
+            <div class="stat-grid" style="margin-top:12px;">
+              <div class="stat-card"><div class="stat-label">Overall file entropy</div><div class="stat-value mono" id="anEntropy">—</div><div class="stat-meta">0.00 to 8.00 bits/byte (high reflects compression/encryption)</div></div>
+              <div class="stat-card"><div class="stat-label">PE architecture</div><div class="stat-value mono" id="anArch">—</div><div class="stat-meta" id="anChecksum">Checksum: —</div></div>
+              <div class="stat-card"><div class="stat-label">Custom .dpvm VM</div><div class="stat-value mono" id="anVmStatus">—</div><div class="stat-meta" id="anVmCycles">Cycles: —</div></div>
+              <div class="stat-card"><div class="stat-label">Static exposure audit</div><div class="stat-value mono" id="anExposure">—</div><div class="stat-meta" id="anSigDetail">Signature: —</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">PE sections — disk layout vs virtual memory layout</h2>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Section</th>
+                  <th>Raw Offset</th>
+                  <th>Raw Size</th>
+                  <th>Virtual Addr</th>
+                  <th>Virtual Size</th>
+                  <th>Flags</th>
+                  <th>Entropy</th>
+                  <th>Classification</th>
+                  <th>Integrity</th>
+                </tr>
+              </thead>
+              <tbody id="analysisSectionsBody">
+                <tr><td colspan="9" class="empty-cell">Select or build an executable to inspect PE sections</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Build anomaly &amp; signature diagnostics</h2>
+                <p class="card-desc">Inspects PE headers, resource consistency, timestamps, and Authenticode status without artificial obfuscation</p>
+              </div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr><th>Diagnostic check</th><th>Status</th><th>Details</th></tr>
+              </thead>
+              <tbody id="analysisAnomaliesBody">
+                <tr><td colspan="3" class="empty-cell">Inspect or build an executable to view diagnostics</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Data directories</h2></div>
+              <table class="data-table">
+                <thead><tr><th>Directory</th><th>RVA</th><th>Size</th><th>Status</th></tr></thead>
+                <tbody id="analysisDirsBody"><tr><td colspan="4" class="empty-cell">No data loaded</td></tr></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Import dependencies</h2></div>
+              <table class="data-table">
+                <thead><tr><th>DLL module</th><th>Imported symbols</th></tr></thead>
+                <tbody id="analysisImportsBody"><tr><td colspan="2" class="empty-cell">No data loaded</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- BUILD SETTINGS & PROGRESS -->
+        <section class="view" id="view-build">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Build pipeline &amp; mandatory verification</h2>
+                <p class="card-desc">Every build executes CNG self-tests, container sealing, metadata/icon injection, and post-build diagnostics</p>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" id="btnOpenOutputFolder" style="display:none;">Show in Explorer</button>
+                <button class="btn btn-primary" id="btnStartBuildPage">Start build</button>
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="buildOutputInput">Output executable path</label>
+                <div class="input-with-btn">
+                  <input type="text" id="buildOutputInput" placeholder="C:\...\DualPackBundle.exe" />
+                  <button class="btn btn-secondary" id="btnPickBuildOutput">Browse</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="buildExecutionLevel">UAC execution manifest level</label>
+                <select id="buildExecutionLevel">
+                  <option value="asInvoker" selected>asInvoker (Standard user privileges)</option>
+                  <option value="requireAdministrator">requireAdministrator (Windows UAC elevation prompt)</option>
+                </select>
+                <span class="muted-text" id="uacPolicyHint">Runs with caller permissions without UAC prompt</span>
+              </div>
+              <div class="field">
+                <label class="checkbox-row" style="margin-top:24px;">
+                  <input type="checkbox" id="chkRequireSigned" />
+                  <span>Fail build verification if output lacks a valid Authenticode signature</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-grid-3" style="margin-top:12px;">
+              <div class="field">
+                <label for="signingModeSelect">Authenticode code signing</label>
+                <select id="signingModeSelect">
+                  <option value="none" selected>Unsigned</option>
+                  <option value="pfx">Sign with .pfx certificate</option>
+                  <option value="self_signed">Sign with ephemeral local dev cert</option>
+                </select>
+              </div>
+              <div class="field" id="pfxPathField" style="display:none;">
+                <label for="pfxPathInput">PFX certificate file</label>
+                <div class="input-with-btn">
+                  <input type="text" id="pfxPathInput" placeholder="Select .pfx file" />
+                  <button class="btn btn-secondary" id="btnPickPfx">Browse</button>
+                </div>
+              </div>
+              <div class="field" id="pfxPassField" style="display:none;">
+                <label for="pfxPassInput">PFX password</label>
+                <input type="password" id="pfxPassInput" placeholder="Certificate password" />
+              </div>
+              <div class="field" id="selfSignSubjectField" style="display:none;">
+                <label for="selfSignSubjectInput">Self-signed subject DN</label>
+                <input type="text" id="selfSignSubjectInput" value="CN=DualPack Local Dev" />
+              </div>
+              <div class="field" id="timestampUrlField" style="display:none;">
+                <label for="timestampUrlInput">RFC 3161 timestamp URL (optional)</label>
+                <input type="text" id="timestampUrlInput" placeholder="http://timestamp.digicert.com" />
+              </div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span id="buildStageLabel">Idle</span>
+                <span class="mono" id="buildPctLabel">0%</span>
+              </div>
+              <div class="progress-track"><div class="progress-bar" id="buildProgressBar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Mandatory verification checks</h2></div>
+              <div class="list-rows" id="buildVerificationList">
+                <div class="empty-state">Run a build to view verification checks</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h2 class="card-title">Build summary &amp; hashes</h2></div>
+              <div class="prop-grid" id="buildSummaryGrid">
+                <div class="prop-row"><span class="prop-k">Build ID</span><span class="prop-v mono" id="bsBuildId">—</span></div>
+                <div class="prop-row"><span class="prop-k">Output SHA-256</span><span class="prop-v mono truncate" id="bsOutHash">—</span></div>
+                <div class="prop-row"><span class="prop-k">Final file size</span><span class="prop-v mono" id="bsFinalSize">—</span></div>
+                <div class="prop-row"><span class="prop-k">Encryption</span><span class="prop-v mono" id="bsEnc">—</span></div>
+                <div class="prop-row"><span class="prop-k">Execution level</span><span class="prop-v mono" id="bsExecLevel">—</span></div>
+                <div class="prop-row"><span class="prop-k">Duration</span><span class="prop-v mono" id="bsDuration">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Runtime Monitor</h2>
+                <p class="card-desc">Verify built bundle execution with live PID tracking, exit codes, and workspace cleanup status</p>
+              </div>
+              <button class="btn btn-secondary" id="btnLaunchMonitored" disabled>Test launch (monitored)</button>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr><th>Payload</th><th>Type</th><th>PID</th><th>State</th><th>Exit code</th><th>Detail</th></tr>
+              </thead>
+              <tbody id="runtimeMonitorBody">
+                <tr><td colspan="6" class="empty-cell">Build a bundle to run monitored execution checks</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- BUILD HISTORY -->
+        <section class="view" id="view-history">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Build ledger</h2>
+              <button class="btn btn-ghost btn-sm" id="btnClearHistory">Clear history</button>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Build ID</th>
+                  <th>Timestamp</th>
+                  <th>Profile</th>
+                  <th>Final size</th>
+                  <th>Ratio</th>
+                  <th>Duration</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr><td colspan="8" class="empty-cell">No builds recorded</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- LOGS -->
+        <section class="view" id="view-logs">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Runtime &amp; bundler event log</h2>
+              <button class="btn btn-ghost btn-sm" id="btnClearLogs">Clear view</button>
+            </div>
+            <div class="log-console mono" id="logConsole"></div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Workbench settings</h2>
+                <p class="card-desc">Persisted in %LOCALAPPDATA%\DualPack\settings.json</p>
+              </div>
+              <button class="btn btn-primary" id="btnSaveSettings">Save settings</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="setCustomExts">User-defined allowed extensions (comma-separated)</label>
+                <input type="text" id="setCustomExts" placeholder=".dat, .bin, .json, .msi" />
+              </div>
+              <div class="field">
+                <label for="setDefaultProfile">Default protection profile</label>
+                <select id="setDefaultProfile">
+                  <option value="Basic">Basic</option>
+                  <option value="Balanced" selected>Balanced</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="js/lucide-icons.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
